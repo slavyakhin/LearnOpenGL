@@ -10,15 +10,18 @@ out vec4 FragColor;
 
 uniform float phase;
 
+float phaseToColor(float p)
+{
+    return 1.0 - abs(clamp(p, 0.0, 2.0) - 1.0);
+}
+
 void main()
 {
-    float xPhase = mod(vPhase + phase, THREE_PI);
-    float yPhase = mod(vPhase + PI + phase, THREE_PI);
-    float zPhase = mod(vPhase + TWO_PI + phase, THREE_PI);
+    float p = mod(vPhase + phase, 3.0);
     FragColor = vec4(
-        xPhase < TWO_PI ? (1 - cos(xPhase)) / 2.0 : 0,
-        yPhase < TWO_PI ? (1 - cos(yPhase)) / 2.0 : 0,
-        zPhase < TWO_PI ? (1 - cos(zPhase)) / 2.0 : 0,
+        phaseToColor(p),
+        phaseToColor(mod(p + 1.0, 3.0)),
+        phaseToColor(mod(p + 2.0, 3.0)),
         1.0
     );
 }

@@ -52,8 +52,8 @@ int main() {
     // --- Vertices input ------------------------
     float vertices[] = {
         -0.5f, -0.5f, 0, 0.0f,
-        0.5f, -0.5f, 0, PI,
-        0.0f, 0.5f, 0, TWO_PI
+        0.5f, -0.5f, 0, 0.0f,
+        0.0f, 0.5f, 0, 0.0f
     };
     int indices[] = {
         0, 1, 2,
@@ -100,7 +100,7 @@ int main() {
         shader.setFloat("offset", offset);
         
         elapsedTime = static_cast<float>(glfwGetTime() - startTime);
-        phase = std::fmod(elapsedTime, THREE_PI);
+        phase = std::fmod(elapsedTime/5.0f, 3.0f);
         shader.setFloat("phase", phase);
 
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
