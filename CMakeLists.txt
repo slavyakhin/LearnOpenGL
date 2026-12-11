@@ -9,6 +9,9 @@ find_package(glm CONFIG REQUIRED)
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
+    src/platform/glfw_context.cpp
+    src/platform/window.cpp
+    src/platform/gl_context.cpp
     src/shader.cpp
     external/glad/src/glad.c
 )
