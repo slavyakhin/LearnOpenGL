@@ -1,27 +1,16 @@
 #version 330 core
 
-#define PI 3.141592
-#define TWO_PI 6.283185
-#define THREE_PI 9.424777
+in vec3 ourColor;
+in vec2 TexCoord;
 
-in float vPhase;
+uniform sampler2D texture1;
+uniform sampler2D texture2;
 
 out vec4 FragColor;
 
-uniform float phase;
-
-float phaseToColor(float p)
-{
-    return 1.0 - abs(clamp(p, 0.0, 2.0) - 1.0);
-}
+uniform float offset;
 
 void main()
 {
-    float p = mod(vPhase + phase, 3.0);
-    FragColor = vec4(
-        phaseToColor(p),
-        phaseToColor(mod(p + 1.0, 3.0)),
-        phaseToColor(mod(p + 2.0, 3.0)),
-        1.0
-    );
+    FragColor = mix(texture(texture1, TexCoord), texture(texture2, vec2(1.0 - TexCoord.x, TexCoord.y)), clamp(offset / 10.0, 0.0, 1.0));
 }

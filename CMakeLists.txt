@@ -20,6 +20,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     include
     src
     external/glad/include
+    external/stb
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE glfw glm::glm)
