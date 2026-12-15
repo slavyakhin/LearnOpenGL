@@ -22,6 +22,8 @@ void processInput(Window& window);
 
 float offset = 0.0f;
 
+float ex, ey, ez;
+
 int main() {
     
     // --- GLFW: init and configure ------------------------
@@ -43,16 +45,73 @@ int main() {
    
     // --- Vertices input ------------------------
     float vertices[] = {
-        // positions        // colors           // texture coods
-        -0.5f, -0.5f, 0,    1.0f, 0.0f, 0.0f,   0.0f, 0.0f, // bottom left
-         0.5f, -0.5f, 0,    0.0f, 1.0f, 0.0f,   1.0f, 0.0f, // bottom right
-         0.5f,  0.5f, 0,    0.0f, 0.0f, 1.0f,   1.0f, 1.0f, // top right
-        -0.5f,  0.5f, 0,    1.0f, 1.0f, 0.0f,   0.0f, 1.0f, // top left
-
+        // positions        // texture coods
+        // Cube
+        // Front face (facing counter-clockwise)
+        -0.5f, -0.5f,  0.5f,    0.0f, 0.0f, // left bottom
+         0.5f, -0.5f,  0.5f,    1.0f, 0.0f,
+         0.5f,  0.5f,  0.5f,    1.0f, 1.0f,
+        -0.5f,  0.5f,  0.5f,    0.0f, 1.0f,
+        // Top face
+        -0.5f,  0.5f,  0.5f,    0.0f, 0.0f,
+         0.5f,  0.5f,  0.5f,    1.0f, 0.0f,
+         0.5f,  0.5f, -0.5f,    1.0f, 1.0f,
+        -0.5f,  0.5f, -0.5f,    0.0f, 1.0f,
+        // Back face
+         0.5f, -0.5f, -0.5f,    0.0f, 0.0f,
+        -0.5f, -0.5f, -0.5f,    1.0f, 0.0f,
+        -0.5f,  0.5f, -0.5f,    1.0f, 1.0f,
+         0.5f,  0.5f, -0.5f,    0.0f, 1.0f,
+        // Bottom face
+        -0.5f, -0.5f, -0.5f,    0.0f, 0.0f,
+         0.5f, -0.5f, -0.5f,    1.0f, 0.0f,
+         0.5f, -0.5f,  0.5f,    1.0f, 1.0f,
+        -0.5f, -0.5f,  0.5f,    0.0f, 1.0f,
+        // Left face
+        -0.5f, -0.5f, -0.5f,    0.0f, 0.0f,
+        -0.5f, -0.5f,  0.5f,    1.0f, 0.0f,
+        -0.5f,  0.5f,  0.5f,    1.0f, 1.0f,
+        -0.5f,  0.5f, -0.5f,    0.0f, 1.0f,
+        // Right face
+         0.5f, -0.5f,  0.5f,    0.0f, 0.0f,
+         0.5f, -0.5f, -0.5f,    1.0f, 0.0f,
+         0.5f,  0.5f, -0.5f,    1.0f, 1.0f,
+         0.5f,  0.5f,  0.5f,    0.0f, 1.0f,
     };
     int indices[] = {
-        0, 1, 2, // first triangle
-        2, 3, 0, // second triangle
+        // Front face
+        0, 1, 2,
+        2, 3, 0,
+        // Top face
+        4, 5, 6,
+        6, 7, 4,
+        // Back face
+        8, 9, 10,
+        10, 11, 8,
+        // Bottom face
+        12, 13, 14,
+        14, 15, 12,
+        // Left face
+        16, 17, 18,
+        18, 19, 16,
+        // Right face
+        20, 21, 22,
+        22, 23, 20,
+    };
+
+    glm::vec3 cubePositions[] = {
+        glm::vec3( 0.0f, 0.0f, 0.0f),
+        glm::vec3( 0.3f, 1.1f,-2.1f),
+        glm::vec3( 1.2f,-1.2f,-5.7f),
+        glm::vec3(-1.7f,-1.8f,-4.3f),
+        glm::vec3( 2.2f, 2.5f,-3.5f),
+        glm::vec3(-2.7f,-1.3f,-1.4f),
+        glm::vec3(-2.2f, 2.7f,-2.3f),
+        glm::vec3( 3.8f, 2.1f,-1.6f),
+        glm::vec3( 3.6f,-1.3f,-2.3f),
+        glm::vec3(-3.2f,-0.7f,-5.2f),
+        glm::vec3( 3.3f, 0.1f,-3.1f),
+        glm::vec3(-3.6f, 2.4f,-3.4f),
     };
     
     // --- VAO: Vertex Array Object ------------------------
@@ -75,14 +134,11 @@ int main() {
 
     // --- Per vertex attribute ------------------------
     // position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
-    // color attribute
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
     // texture attribute
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
-    glEnableVertexAttribArray(2);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
 
     // Unbind
     glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -138,26 +194,53 @@ int main() {
     glBindTexture(GL_TEXTURE_2D, 0);
 
     // Wireframe mode
-    // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    glEnable(GL_DEPTH_TEST);
     
+    // --- Transformation ------------------------
     float curTime;
-    glm::mat4 trans = glm::mat4(1.0f);
     float factor;
+    glm::mat4 trans;
+
+    // --- Coordinate systems transformations ------------------------
+    glm::mat4 model, view, projection;
+    glm::mat4 model_r = glm::mat4(1.0f);
+
+    // --- Input rotation ------------------------
+    float rs = glm::radians<float>(1.0f); // rotation speed, degree per frame
 
     while (!window.shouldClose()) {
+        ex = 0.0f;
+        ey = 0.0f;
+        ez = 0.0f;
         processInput(window);
         curTime = (float)glfwGetTime();
         
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         
         shader.use();
         shader.setFloat("offset", offset / 5);
         shader.setInt("texture1", 0);
         shader.setInt("texture2", 1);
+
+
+        // Coordinate system transformations
+        // model = glm::mat4(1.0f);
+        // model_r = glm::rotate(model_r, curTime * glm::radians<float>(50.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        model_r = glm::rotate(model_r, ex * rs, glm::vec3(1.0f, 0.0f, 0.0f));
+        model_r = glm::rotate(model_r, ey * rs, glm::vec3(0.0f, 1.0f, 0.0f));
+        model_r = glm::rotate(model_r, ez * rs, glm::vec3(0.0f, 0.0f, 1.0f));
+        // shader.setMat4("model", model);
+        view = glm::mat4(1.0f);
+        view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));
+        shader.setMat4("view", view);
+        projection = glm::perspective(glm::radians(45.0f), window.getAspect(), 0.1f, 100.0f);
+        shader.setMat4("projection", projection);
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture1);
@@ -167,17 +250,19 @@ int main() {
         glBindVertexArray(VAO);
 
         trans = glm::mat4(1.0f);
-        trans = glm::rotate(trans, curTime / 5, glm::vec3(0.0f, 0.0f, 1.0f));
-        trans = glm::translate(trans, glm::vec3(0.5f, 0.5f, 0.0f));
+        // trans = glm::rotate(trans, curTime / 5, glm::vec3(0.0f, 0.0f, 1.0f));>
+        // trans = glm::translate(trans, glm::vec3(0.5f, 0.5f, 0.0f));
         shader.setMat4("transform", trans);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
-        trans = glm::mat4(1.0f);
-        factor = (1.0f + glm::sin(curTime / 5)) / 2.0f;
-        trans = glm::scale(trans, glm::vec3(factor, factor, factor));
-        trans = glm::translate(trans, glm::vec3(0.5f, 0.5f, 0.0f));
-        shader.setMat4("transform", trans);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        for (auto& pos : cubePositions) {
+            model = glm::mat4(1.0f);
+            model = glm::translate(model, pos);
+            model = model * model_r;
+            shader.setMat4("model", model);
+            glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+        }
+
+        glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
 
         glBindTexture(GL_TEXTURE_2D, 0);
         glBindVertexArray(0);
@@ -200,8 +285,18 @@ void processInput(Window& window) {
     if (window.isKeyPressed(GLFW_KEY_ESCAPE))
         window.close();
 
-    if (window.isKeyPressed(GLFW_KEY_LEFT))
+    if (window.isKeyPressed(GLFW_KEY_LEFT)) {
         offset += -0.1f;
-    if (window.isKeyPressed(GLFW_KEY_RIGHT))
+        ey = -1.0f;
+    }
+    if (window.isKeyPressed(GLFW_KEY_RIGHT)) {
         offset += 0.1f;
+        ey = 1.0f;
+    }
+    if (window.isKeyPressed(GLFW_KEY_UP)) {
+        ex = -1.0f;
+    }
+    if (window.isKeyPressed(GLFW_KEY_DOWN)) {
+        ex = 1.0f;
+    }
 }

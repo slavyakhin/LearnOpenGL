@@ -49,6 +49,8 @@ public:
     void swapBuffers();
     void pollEvents();
 
+    float getAspect() const;
+
     bool isKeyPressed(int key) const;
 
 };

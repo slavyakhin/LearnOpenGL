@@ -12,5 +12,10 @@ uniform float offset;
 
 void main()
 {
-    FragColor = mix(texture(texture1, TexCoord), texture(texture2, vec2(1.0 - TexCoord.x, TexCoord.y)), clamp(offset, 0.0, 1.0));
+    vec4 base = texture(texture1, TexCoord);
+    vec4 overlay = texture(texture2, TexCoord);
+
+    vec3 color = mix(base.rgb, overlay.rgb, overlay.a);
+
+    FragColor = vec4(color, base.a);
 }

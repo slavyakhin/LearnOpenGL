@@ -77,6 +77,12 @@ void Window::pollEvents() {
     glfwPollEvents();
 }
 
+float Window::getAspect() const {
+    int width, height;
+    glfwGetFramebufferSize(handle_.get(), &width, &height);
+    return (height > 0) ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
+}
+
 bool Window::isKeyPressed(int key) const {
     return (glfwGetKey(handle_.get(), key) == GLFW_PRESS);
 }

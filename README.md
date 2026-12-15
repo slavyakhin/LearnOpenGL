@@ -1,7 +1,15 @@
 # LearnOpenGL
 My progress in computer graphics.
 
+The __#1 resourse for OpenGL__ is [Learn OpenGL](https://learnopengl.com/Getting-started/Coordinate-Systems)
+
 ## Part: Getting Started
+
+### Chapter: Coordinate Systems
+
+Demo:
+
+![perspective_demo](misc/img/perspective_demo.gif)
 
 ### Chapter: Transformations
 
