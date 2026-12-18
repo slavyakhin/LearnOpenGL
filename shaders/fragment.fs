@@ -8,8 +8,6 @@ uniform sampler2D texture2;
 
 out vec4 FragColor;
 
-uniform float offset;
-
 void main()
 {
     vec4 base = texture(texture1, TexCoord);

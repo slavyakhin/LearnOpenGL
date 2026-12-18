@@ -5,6 +5,12 @@ The __#1 resourse for OpenGL__ is [Learn OpenGL](https://learnopengl.com/Getting
 
 ## Part: Getting Started
 
+### Chapter: Camera
+
+Demo:
+
+![camera_demo](misc/img/camera_demo.gif)
+
 ### Chapter: Coordinate Systems
 
 Demo:
