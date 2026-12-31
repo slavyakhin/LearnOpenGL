@@ -6,66 +6,78 @@
 #include<platform/glfw_context.h>
 #include<platform/glfw_helper.h>
 
+#include<utils/event_bus.hpp>
+#include<input/common.h>
+#include<input/devices/keyboard_types.h>
+#include<input/devices/mouse_types.h>
+
 #include<iostream>
 #include<iomanip>
 #include<string_view>
 #include<stdexcept>
 #include<format>
 
-
-static void framebuffer_size_callback(GLFWwindow* w, int width, int height) {
+void Window::FramebufferSizeCallback(GLFWwindow* w, int width, int height) {
     glViewport(0, 0, width, height);
 }
 
 void Window::KeyCallback(GLFWwindow* w, int key, int scancode, int action, int mods) {
     Window* window = static_cast<Window*>(glfwGetWindowUserPointer(w));
+    if (!window) { return; }
+    if (action == GLFW_REPEAT) { return; } // Ignore repeat actions
+    if (key == -1) key = 0;
 
-    // TODO: publish event in a bus, so then input system can handle it
-    // window.key_publish(key, scancode, action, mods);
+    window->event_bus.publish(keyboard::KeyEvent{
+        .key = static_cast<input::InputId>(key),
+        .scancode = scancode,
+        .action = static_cast<keyboard::KeyAction>(action),
+        .mods = static_cast<keyboard::Mods::Mask>(mods),
+    });
 }
 
-void Window::FocusCallBack(GLFWwindow* w, int focused) {
+void Window::MouseButtonCallback(GLFWwindow* w, int button, int action, int mods) {
     Window* window = static_cast<Window*>(glfwGetWindowUserPointer(w));
+    if (!window) { return; }
 
-    if (window && !focused) {
-        window->firstMouse_ = true;
-    }
+    window->event_bus.publish(mouse::MouseButtonEvent{
+        .button = static_cast<input::InputId>(button),
+        .action = static_cast<mouse::ButtonAction>(action),
+        .mods = static_cast<mouse::Mods::Mask>(mods),
+    });
 }
 
-void Window::MouseCallBack(GLFWwindow* w, double xpos, double ypos) {
+void Window::WindowFocusCallBack(GLFWwindow* w, int focused) {
     Window* window = static_cast<Window*>(glfwGetWindowUserPointer(w));
-    if (!window) {
-        return;
-    }
+    if (!window) { return; }
 
-    if (window->firstMouse_) {
-        window->mouse_last_x_ = xpos; // DEBUG
-        window->mouse_last_y_ = ypos; // DEBUG
-        window->firstMouse_ = false;
-    }
+    window->event_bus.publish(input::WindowFocusEvent{
+        .focused = static_cast<bool>(focused),
+    });
+}
 
-    window->mouse_delta += glm::vec2(
-        static_cast<float>(xpos - window->mouse_last_x_),
-        static_cast<float>(ypos - window->mouse_last_y_)
-    );
-    window->mouse_last_x_ = xpos;
-    window->mouse_last_y_ = ypos;
+void Window::CursorPosCallBack(GLFWwindow* w, double xpos, double ypos) {
+    Window* window = static_cast<Window*>(glfwGetWindowUserPointer(w));
+    if (!window) { return; }
+
+    window->event_bus.publish(mouse::CursorPosEvent{
+        .xpos = xpos,
+        .ypos = ypos,
+    });
 }
 
 void Window::ScrollCallBack(GLFWwindow* w, double xoffset, double yoffset) {
     Window* window = static_cast<Window*>(glfwGetWindowUserPointer(w));
-    if (!window) {
-        return;
-    }
+    if (!window) { return; }
 
-    window->scroll_delta += glm::vec2(
-        static_cast<float>(xoffset),
-        static_cast<float>(yoffset)
-    );
+    window->event_bus.publish(mouse::ScrollEvent{
+        .xoffset = xoffset,
+        .yoffset = yoffset,
+    });
 }
 
-Window::Window(const WindowConfig& config, GLFWContext& glfw_ctx)
-    : glfw_context_(glfw_ctx)
+Window::Window(const WindowConfig& config, GLFWContext& glfw_ctx, EventBus& event_bus)
+    : glfw_context_(glfw_ctx),
+    event_bus(event_bus)
 {
     constexpr std::string_view op = "platform.window";
 
@@ -99,12 +111,10 @@ Window::Window(const WindowConfig& config, GLFWContext& glfw_ctx)
     }
     glfwGetWindowPos(handle_.get(), &last_xpos, &last_ypos);
     glfwGetWindowSize(handle_.get(), &last_width, &last_height);
+
     windowed = config.windowed;
-    if (windowed) {
-        goWindowed();
-    } else {
-        goFullscreeen();
-    }
+    if (windowed)   { goWindowed();
+    } else          { goFullscreeen(); }
 
     glfwSetWindowUserPointer(handle_.get(), this);
     glfwSetInputMode(handle_.get(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
@@ -113,12 +123,14 @@ Window::Window(const WindowConfig& config, GLFWContext& glfw_ctx)
     }
 
     glfwMakeContextCurrent(handle_.get());
+
     // Callbacks
-    glfwSetFramebufferSizeCallback(handle_.get(), framebuffer_size_callback);
-    glfwSetKeyCallback(handle_.get(), KeyCallback);
-    glfwSetWindowFocusCallback(handle_.get(), FocusCallBack);
-    glfwSetCursorPosCallback(handle_.get(), MouseCallBack);
-    glfwSetScrollCallback(handle_.get(), ScrollCallBack);
+    glfwSetFramebufferSizeCallback( handle_.get(), FramebufferSizeCallback);
+    glfwSetKeyCallback(             handle_.get(), KeyCallback);
+    glfwSetMouseButtonCallback(     handle_.get(), MouseButtonCallback);
+    glfwSetWindowFocusCallback(     handle_.get(), WindowFocusCallBack);
+    glfwSetCursorPosCallback(       handle_.get(), CursorPosCallBack);
+    glfwSetScrollCallback(          handle_.get(), ScrollCallBack);
 }
 
 Window::~Window() noexcept {
@@ -162,11 +174,6 @@ void Window::swapBuffers() {
     glfwSwapBuffers(handle_.get());
 }
 
-void Window::resetPerFrame() {
-    mouse_delta = glm::vec2(0.0f, 0.0f);
-    scroll_delta = glm::vec2(0.0f, 0.0f);
-}
-
 void Window::pollEvents() {
     glfwPollEvents();
 }
@@ -175,16 +182,4 @@ float Window::getAspect() const {
     int width, height;
     glfwGetFramebufferSize(handle_.get(), &width, &height);
     return (height > 0) ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
-}
-
-bool Window::isKeyPressed(int key) const {
-    return (glfwGetKey(handle_.get(), key) == GLFW_PRESS);
-}
-
-glm::vec2 Window::getMouseDelta() const {
-    return mouse_delta;
-}
-
-glm::vec2 Window::getScrollDelta() const {
-    return scroll_delta;
 }

@@ -1,10 +1,11 @@
 #ifndef WINDOW_H
 #define WINDOW_H
 
+#include<utils/event_bus.hpp>
+
 #include<platform/glfw_context.h>
 
 #include<GLFW/glfw3.h>
-#include<glm/glm.hpp>
 
 #include<string>
 #include<memory>
@@ -34,27 +35,8 @@ using uniqueGLFWWindow = std::unique_ptr<GLFWwindow, DestroyGLFWWindow>;
 
 class Window
 {
-private:
-    GLFWContext& glfw_context_;
-    uniqueGLFWWindow handle_;
-    
-    int last_xpos = 0, last_ypos = 0;
-    int last_width = 800, last_height = 600;
-    bool windowed = true;
-    void goFullscreeen();
-    void goWindowed();
-    
-    bool firstMouse_ = true;
-    double mouse_last_x_ = 0.0f, mouse_last_y_ = 0.0f;
-    glm::vec2 mouse_delta = glm::vec2(0.0f, 0.0f);
-    glm::vec2 scroll_delta = glm::vec2(0.0f, 0.0f);
-
-    static void KeyCallback(GLFWwindow* w, int key, int scancode, int action, int mods);
-    static void FocusCallBack(GLFWwindow* w, int focuded);
-    static void MouseCallBack(GLFWwindow* w, double xpos, double ypos);
-    static void ScrollCallBack(GLFWwindow* w, double xoffset, double yoffset);
 public:
-    Window(const WindowConfig& config, GLFWContext& glfw_ctx);
+    Window(const WindowConfig& config, GLFWContext& glfw_ctx, EventBus& event_bus);
 
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
@@ -69,14 +51,29 @@ public:
     void toggleFullscreen() ;
 
     void swapBuffers();
-    void resetPerFrame();
     void pollEvents();
 
     float getAspect() const;
 
-    bool isKeyPressed(int key) const;
-    glm::vec2 getMouseDelta() const;
-    glm::vec2 getScrollDelta() const;
+private:
+    GLFWContext& glfw_context_;
+    uniqueGLFWWindow handle_;
+
+    EventBus& event_bus;
+    
+    int last_xpos = 0, last_ypos = 0;
+    int last_width = 800, last_height = 600;
+    bool windowed = true;
+    void goFullscreeen();
+    void goWindowed();
+
+    static void FramebufferSizeCallback(GLFWwindow* w, int width, int height);
+    static void KeyCallback(GLFWwindow* w, int key, int scancode, int action, int mods);
+    static void MouseButtonCallback(GLFWwindow* w, int button, int action, int mods);
+    static void WindowFocusCallBack(GLFWwindow* w, int focuded);
+    static void CursorPosCallBack(GLFWwindow* w, double xpos, double ypos);
+    static void ScrollCallBack(GLFWwindow* w, double xoffset, double yoffset);
+
 };
 
 #endif // WINDOW_H

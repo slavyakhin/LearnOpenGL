@@ -1,4 +1,8 @@
 #include<iostream>
+#include<memory>
+
+#include<utils/event_bus.hpp>
+#include<utils/key_bus.hpp>
 
 #include<glad/glad.h>
 #include<GLFW/glfw3.h>
@@ -12,132 +16,97 @@
 #include<platform/glfw_context.h>
 #include<platform/window.h>
 #include<platform/gl_context.h>
-#include<shader.h>
 
-#define PI 3.141592f
-#define TWO_PI 6.283185f
-#define THREE_PI 9.424777f
+#include<renderer/camera.h>
+#include<renderer/shader.h>
+
+#include<input/actions.h>
+#include<input/input_system.h>
+#include<input/devices/keyboard.h>
+#include<input/devices/mouse.h>
+
+#include<gameplay/controllers/fly_camera_controller.h>
+#include<gameplay/controllers/window_controller.h>
+
+
+// DEMO DATA
+#include<data.h>
+
 
 struct GameState {
     float deltaTime;
-
-    /// Object transformation
-    glm::vec3 rotationDirection;
-    float rotationSpeed = glm::radians<float>(45.0f); // rotation speed, degree
-
-    // Camera
-    float yaw = glm::radians(-90.0f), pitch = 0.0f, roll = 0.0f; // radians
-    glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 0.0f);
-    glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, 1.0f);
-    glm::vec3 cameraUp= glm::vec3(0.0f, 1.0f, 0.0f);
-    float cameraSpeed = 3.0f; // unit per second
-
-    float fov = glm::radians(45.0f);
 };
 struct GameConfig {
     float mouse_sensivity = 0.001f; // yaw and pitch multiplyier
     float base_fov = glm::radians(45.0f);
     float min_fov = glm::radians(1.0f);
 };
-void processInput(Window& window, GameState& gameState, GameConfig& gameConfig);
 
 
 int main() {
-    
+
+    // === PLATFORM INITIALIZATION ===
+    EventBus platform_bus{};
+
     // --- GLFW: init and configure ------------------------
     GLFWContext glfw_context{};
-
+    
     // --- GLFW: create window ------------------------
     WindowConfig window_config {
         .width = 720,
         .height = 720,
         .title = "LearnOpenGL",
     };
-    Window window(window_config, glfw_context);
-
+    Window window(window_config, glfw_context, platform_bus);
+    
     // --- GLAD: load all OpenGL function pointers ------------------------
     GLContext gl_context(window);
     
     // --- BUILD AND LINK SHADER PROGRAM ----
     Shader shader("shaders/vertex.vs", "shaders/fragment.fs");
 
+    // === INPUT INITIALIZATION ===
+    KeyBus<input::ActionId, input::Action> action_bus;
+    input::InputSystem input_system(action_bus);
+
+    input_system.registerDevice(std::make_unique<input::Keyboard>(platform_bus));
+    input_system.registerDevice(std::make_unique<input::Mouse>(platform_bus));
+    
+    for (const auto& [id, name] : actions::actions) {
+        input_system.registerAction(id, name);
+    }
+    
+    input_system.bind(keyboard::KEY_W_NAME, actions::MOVE_FORWARD_NAME);
+    input_system.bind(keyboard::KEY_S_NAME, actions::MOVE_BACKWARD_NAME);
+    input_system.bind(keyboard::KEY_A_NAME, actions::STRAFE_LEFT_NAME);
+    input_system.bind(keyboard::KEY_D_NAME, actions::STRAFE_RIGHT_NAME);
+
+    input_system.bind(mouse::CURSOR_NAME, actions::LOOK_NAME);
+    input_system.bind(mouse::SCROLL_NAME, actions::ZOOM_NAME);
+
+    input_system.bind(keyboard::KEY_F11_NAME, actions::TOGGLE_FULLSCREEN_NAME);
+    input_system.bind(keyboard::KEY_ESCAPE_NAME, actions::CLOSE_WINDOW_NAME);
+    
     // --- Game State ------------------------
     GameState gameState;
-
+    
     // --- Game Config ------------------------
     GameConfig game_config;
+
+    // --- Camera ------------------------
+    Camera camera(glm::vec3(0.0f, 0.0f, 3.0f),
+        glm::vec3(0.0f, 0.0f, -1.0f),
+        glm::vec3(0.0f, 1.0f, 0.0f)
+    );
+
+    // --- Camera controller ------------------------
+    FlyCameraController flyCameraController(input_system, camera, 3.0f);
+    WindowController windowController(window, input_system, action_bus);
+
    
     // --- Vertices input ------------------------
-    float vertices[] = {
-        // positions        // texture coods
-        // Cube
-        // Front face (facing counter-clockwise)
-        -0.5f, -0.5f,  0.5f,    0.0f, 0.0f, // left bottom
-         0.5f, -0.5f,  0.5f,    1.0f, 0.0f,
-         0.5f,  0.5f,  0.5f,    1.0f, 1.0f,
-        -0.5f,  0.5f,  0.5f,    0.0f, 1.0f,
-        // Top face
-        -0.5f,  0.5f,  0.5f,    0.0f, 0.0f,
-         0.5f,  0.5f,  0.5f,    1.0f, 0.0f,
-         0.5f,  0.5f, -0.5f,    1.0f, 1.0f,
-        -0.5f,  0.5f, -0.5f,    0.0f, 1.0f,
-        // Back face
-         0.5f, -0.5f, -0.5f,    0.0f, 0.0f,
-        -0.5f, -0.5f, -0.5f,    1.0f, 0.0f,
-        -0.5f,  0.5f, -0.5f,    1.0f, 1.0f,
-         0.5f,  0.5f, -0.5f,    0.0f, 1.0f,
-        // Bottom face
-        -0.5f, -0.5f, -0.5f,    0.0f, 0.0f,
-         0.5f, -0.5f, -0.5f,    1.0f, 0.0f,
-         0.5f, -0.5f,  0.5f,    1.0f, 1.0f,
-        -0.5f, -0.5f,  0.5f,    0.0f, 1.0f,
-        // Left face
-        -0.5f, -0.5f, -0.5f,    0.0f, 0.0f,
-        -0.5f, -0.5f,  0.5f,    1.0f, 0.0f,
-        -0.5f,  0.5f,  0.5f,    1.0f, 1.0f,
-        -0.5f,  0.5f, -0.5f,    0.0f, 1.0f,
-        // Right face
-         0.5f, -0.5f,  0.5f,    0.0f, 0.0f,
-         0.5f, -0.5f, -0.5f,    1.0f, 0.0f,
-         0.5f,  0.5f, -0.5f,    1.0f, 1.0f,
-         0.5f,  0.5f,  0.5f,    0.0f, 1.0f,
-    };
-    int indices[] = {
-        // Front face
-        0, 1, 2,
-        2, 3, 0,
-        // Top face
-        4, 5, 6,
-        6, 7, 4,
-        // Back face
-        8, 9, 10,
-        10, 11, 8,
-        // Bottom face
-        12, 13, 14,
-        14, 15, 12,
-        // Left face
-        16, 17, 18,
-        18, 19, 16,
-        // Right face
-        20, 21, 22,
-        22, 23, 20,
-    };
-
-    glm::vec3 cubePositions[] = {
-        glm::vec3( 0.0f, 0.0f, 0.0f),
-        glm::vec3( 0.3f, 1.1f,-2.1f),
-        glm::vec3( 1.2f,-1.2f,-5.7f),
-        glm::vec3(-1.7f,-1.8f,-4.3f),
-        glm::vec3( 2.2f, 2.5f,-3.5f),
-        glm::vec3(-2.7f,-1.3f,-1.4f),
-        glm::vec3(-2.2f, 2.7f,-2.3f),
-        glm::vec3( 3.8f, 2.1f,-1.6f),
-        glm::vec3( 3.6f,-1.3f,-2.3f),
-        glm::vec3(-3.2f,-0.7f,-5.2f),
-        glm::vec3( 3.3f, 0.1f,-3.1f),
-        glm::vec3(-3.6f, 2.4f,-3.4f),
-    };
-    
+    // INCLUDED IN DATA_H
+   
     // --- VAO: Vertex Array Object ------------------------
     // --- VBO: Vertex Buffer Object ------------------------
     // --- EBO: Element Buffer Object ------------------------
@@ -226,17 +195,7 @@ int main() {
 
     glEnable(GL_DEPTH_TEST);
     
-    // --- Coordinate systems transformations ------------------------
-    glm::mat4 model, view, projection;
-    
-    // --- Camera/view space ------------------------
-    glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
-    
-    gameState.cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
-    gameState.cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
-    gameState.cameraUp = up;
-    
-    // Usually put this in loop. But due to simplicity of this demo, we may set the parameters once
+    // Usually put this in the loop. But due to simplicity of this demo, we may set the parameters once
     // One shader required
     shader.use();
     shader.setInt("texture1", 0);
@@ -253,33 +212,34 @@ int main() {
     
     float curTime, lastTime = (float)glfwGetTime();
     while (!window.shouldClose()) {
-        window.resetPerFrame();
         window.pollEvents();
+        input_system.update();
 
         curTime = (float)glfwGetTime();
-
         gameState.deltaTime = curTime - lastTime;
-        lastTime = curTime;
 
-        processInput(window, gameState, game_config);
+        // --- Update scene ---
+        flyCameraController.update(gameState.deltaTime);
         
+        // --- Render scene ---
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
         // Coordinate system transformations
-        view = glm::lookAt(gameState.cameraPos, gameState.cameraPos + gameState.cameraFront, gameState.cameraUp);
+        glm::mat4 view = camera.calculateViewMatrix();
         shader.setMat4("view", view);
-
-        projection = glm::perspective(gameState.fov, window.getAspect(), 0.1f, 100.0f);
+        
+        // projection = glm::perspective(gameState.fov, window.getAspect(), 0.1f, 100.0f);
+        glm::mat4 projection = camera.calculateProjectionMatrix(window.getAspect());
         shader.setMat4("projection", projection);
-
+        
         for (auto& pos : cubePositions) {
-            model = glm::mat4(1.0f);
+            glm::mat4 model = glm::mat4(1.0f);
             model = glm::translate(model, pos);
             shader.setMat4("model", model);
             glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
         }
-
+        
         window.swapBuffers();
+        lastTime = curTime;
     }
 
     glDeleteVertexArrays(1, &VAO);
@@ -287,47 +247,4 @@ int main() {
     glDeleteBuffers(1, &EBO);
     
     return 0;
-}
-
-void processInput(Window& window, GameState& gameState, GameConfig& gameConfig) {
-    if (window.isKeyPressed(GLFW_KEY_ESCAPE)) {
-        window.close();
-    }
-    static bool wasf11pressed = false;
-    bool f11pressed = window.isKeyPressed(GLFW_KEY_F11);
-    if (!wasf11pressed && window.isKeyPressed(GLFW_KEY_F11)) {
-        window.toggleFullscreen();
-    }
-    wasf11pressed = f11pressed;
-
-    const float sensivity_scale =
-        glm::tan(gameState.fov * 0.5f) /
-        glm::tan(gameConfig.base_fov * 0.5f);
-    const float current_sensitivity = gameConfig.mouse_sensivity * sensivity_scale;
-    
-    // Mouse camera input
-    gameState.yaw += window.getMouseDelta().x * current_sensitivity;
-    gameState.pitch -= window.getMouseDelta().y * current_sensitivity;
-    gameState.cameraFront = glm::normalize(
-        glm::vec3(
-            cos(gameState.yaw) * cos(gameState.pitch),
-            sin(gameState.pitch),
-            sin(gameState.yaw) * cos(gameState.pitch)
-        )
-    );
-    gameState.fov = glm::clamp(gameState.fov - glm::radians(window.getScrollDelta().y), gameConfig.min_fov, gameConfig.base_fov);
-
-    if (window.isKeyPressed(GLFW_KEY_W)) {
-        gameState.cameraPos += gameState.deltaTime * gameState.cameraSpeed * gameState.cameraFront;
-    }
-    if (window.isKeyPressed(GLFW_KEY_S)) {
-        gameState.cameraPos -= gameState.deltaTime * gameState.cameraSpeed * gameState.cameraFront;
-    }
-    if (window.isKeyPressed(GLFW_KEY_D)) {
-        gameState.cameraPos += gameState.deltaTime * gameState.cameraSpeed * glm::normalize(glm::cross(gameState.cameraFront, gameState.cameraUp));
-    }
-    if (window.isKeyPressed(GLFW_KEY_A)) {
-        gameState.cameraPos -= gameState.deltaTime * gameState.cameraSpeed * glm::normalize(glm::cross(gameState.cameraFront, gameState.cameraUp));
-    }
-
 }
